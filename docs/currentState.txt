@@ -1,0 +1,199 @@
+================================================
+update W 2012-06-20 5:21 PM PDT
+
+* TabBar and ViewStack implemented.
+* TabNavigator in progress...
+* Need to implement JMVC_Container and make ViewStack inherit
+** Logic used in DataRepeater to render contents is almost the same as Container...should be common somewhere
+* Having trouble with ViewStack inside ViewStack
+** Worth noting that when the associated TabBars had no ID, the two ViewStacks got confused as to who owned it
+** Look into multiple anonymous TabBars
+
+
+
+================================================
+update W 2012-06-06 4:09 AM PDT
+
+IT WORKS!!!! OMFG
+* TabNavigator works.
+** Well, it renders. Haven't bothered with the whole viewstack thing, or events, or whatever
+** But I sure learned a lot about XML DOM in JavaScript
+** Long story short: HTML and XML DOMs have completely different properties and methods. Yay!
+** Good god, I don't even want to know what the ActiveX DOM has in store...
+* Tested in:
+** Chrome (pass)
+** Firefox (pass)
+** IE9 (fail! probably XML related)
+
+
+
+================================================
+update M 2012-06-05 2:45 AM PDT
+
+* Trying to make TabNavigator...
+** It's time to fix the Template FFS
+** Need to decide how databinding syntax works, document, then fucking implement it
+* Fixed a bunch of bugs here and there
+* Added global function: setTraceLevel(level)
+** Lets you specify your own traceLevel in localStorage, overriding the code
+
+
+
+
+================================================
+quick update M 2012-06-05 12:36 AM PDT
+
+* rescued code from dustbin of history (be more careful with dropbox!!!)
+* fixed the broken ID generator (damn JS doesn't know the difference between undefined, null, and 0)
+* datarepeaters with components inside seem to work now, even on databind
+** although the alternate method below might still make sense from a performance perspective...
+
+
+
+
+
+================================================
+update M 2012-05-21 2:10 AM PDT
+
+=Status=
+* ItemRenderers work. Sorta.
+* Events are broken.
+* Lots of problems with anonymous nodes.
+
+* DATAREPEATERS ARE NOT UPDATING ON DATABIND
+
+=Events=
+Not sure...
+
+=Anonymous Nodes=
+Maybe the DataRepeater should do this instead:
+* Iterate through data.
+* Each iteration, append the entire itemRenderer template.
+** Ensure all nodes have unique IDs!
+* Only when the whole, repeated mess is there, do you parse and render.
+
+==Example==
+(application.foo = 'bar'; this is not item specific)
+
+<DataRepeater data="[ {a:1} , {a:2} , {a:3} ]">
+	<ItemRenderer>
+		<h1>{item.a}</h1>
+		<p>{application.foo}</p>
+		<Button label="{item.a}"></Button>
+	</ItemRenderer>
+</DataRepeater>
+
+Step 1: iterate
+
+<DataRepeater id="DataRepeater_anon_1">
+	<h1>1</h1>
+	<p>bar</p>
+	<Button id="Button_anon_1" label="1"></Button>
+	
+	<h1>2</h1>
+	<p>bar</p>
+	<Button id="Button_anon_2" label="2"></Button>
+	
+	<h1>3</h1>
+	<p>bar</p>
+	<Button id="Button_anon_3" label="3"></Button>
+</DataRepeater>
+
+Step 2: parse and render as if it were any normal container!
+
+
+
+=Other Random Ideas=
+* Render ItemRenderer as a component?
+
+
+
+
+
+
+
+
+
+
+
+
+================================================
+update R 2012-05-17 6:12 PM PDT
+
+=Status=
+* Literal nodes work
+* Container nodes work (presumably)
+* Item Renderers not so much
+
+==ItemRenderers==
+Going to need to treat them differently from literal nodes.
+* Literal Node: any node that represents a single instance of a component, meant to be rendered exactly once, as specified
+** Button, Label, TabNavigator, etc., all qualify
+** Can contain other literal nodes
+* Deferred Node: a node that represents a class of nodes. Does not render initially. Does not represent a single instance, but rather a template for making more.
+** Examples:
+*** ItemRenderer
+*** Effect
+*** Behavior
+
+==Parsing==
+The parser needs to make 2 passes:
+* the first pass gathers all deferred nodes, processing them, and removing their HTML from the DOM copy
+* the second pass gathers all literal nodes
+** during the 2nd pass, deferred node objects (fully processed) will be passed into component objects
+
+===Example===
+PREFERRED SYNTAX 1:
+<ItemRenderer id="ir1">
+	<h1>{~item.title~}</h1>
+	<p><Label text="{item.label}" /></p>
+</ItemRenderer>
+<DataRepeater id="foo" itemRendererId="ir1" />
+
+PREFERRED SYNTAX 2:
+<DataRepeater id="foo">
+	<ItemRenderer>
+		<h1>{~item.title~}</h1>
+		<p><Label text="{item.label}" /></p>
+	</ItemRenderer>
+</DataRepeater>
+
+
+Both of these achieve the same result. Syntax 1 allows you to re-use an itemRenderer in multiple repeaters. Syntax 2 is quick and dirty.
+
+Note: it might be preferred to use <ItemRenderer> to mean "an instance of a JMVC_ItemRenderer", and <itemRenderer> to mean "the itemRenderer property of this component". However, we're using the JS DOM to parse these tags, and it is not case-sensitive. Thus, these tags must have the same name.
+
+For simple templating, the template syntax is preferred. There is no compelling reason to force users to use primitive components (i.e. Label) for everything, especially if {~item.foo~} and {item.foo} evaluate exactly the same way. That being said, it might be wise to make a few primitives here and there.
+
+===Parsing Implementation Details===
+* Must develop automatic ID assigner.
+** Parser will auto-assign ID if none exists, using format JMVC_Component_123456789 where JMVC_Component will be replaced by className and 123456789 is a random 9-digit int.
+* Should develop some primitive component types.
+** Label
+** Image
+
+;Assigning ItemRenderers to Components
+* There are two different ways to do this: assign a parent component to an itemRenderer, and assign an itemRenderer to a component
+* Since the first pass doesn't parse literal nodes, we don't really know enough about the parent node. Thus, the process should be:
+** In first pass, parse all ItemRenderers the same way.
+** Anonymous IRs will get an auto-gen ID.
+** Before deleting an anonymous IR, its parent node (whatever that is) will gain an attribute: { name: 'itemRenderer', value: the auto-gen id }
+** Thus, after the first pass, all IRs (of both types) will be removed from the working DOM, and all repeaters will have a reference to their IR of choice by id.
+** Thus, the renderer can treat both types exactly the same.
+
+===Rendering Implementation Details===
+The parser stores the innerHTML of an ItemRenderer as text. This is obviously not going to work at render time.
+
+Any component implementing IConsumerOfItemRenderer_orWhatever must do the following at render time:
+* Iterate through data array. For each:
+* Pass IR template through JMVC_Parser/Renderer.
+** RED FLAG: will it understand the DOM from a mere string?
+* Return fully-rendered HTML. Set as this.repeatedHtml
+* Render as normal
+
+
+===Short vs Long Term===
+* Short Term:
+** Implement JMVC_ItemRenderer
+*** Does not extend JMVC_Component
+*** Has tagName, id. Doesn't have className, events, template, etc.

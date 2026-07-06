@@ -1,0 +1,5 @@
+<div id="~id~" class="TabBar">
+	{~loop:dataSource~}
+		<div class="TabBar_Tab" onclick="Controller.notify('TabBar_TabClicked','{~row[data.dataField]~}');">{~row[data.dataField]~}</div>
+	{~end loop~}
+</div>

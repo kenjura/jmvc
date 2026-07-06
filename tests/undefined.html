@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	
+	<title>Undefined Test</title>
+	
+	<style type="text/css">
+		body { 
+			font-family: verdana;
+			font-size: 12px;
+		}
+		
+		#table1 {
+			max-width: 100%; 
+			border-color: gray;
+			border-width: 1px 1px;
+			border-style: solid;
+			border-collapse: collapse;
+		}
+		#table1 td, #table1 th {
+			border-color: gray;
+			border-width: 0 0 1px 1px;
+			border-style: solid;
+			margin: 0;
+			padding: 2px 5px;
+		}
+	</style>
+</head>
+<body>
+
+	<table id="table1">
+	<tr>
+	<th>expression used to create</th>
+	<th>test</th>
+	<th>eval</th>
+	<th>typeof</th>
+	<th>== undefined</th>
+	<th>== null</th>
+	<th>== true</th>
+	<th>== false</th>
+	<th>length</th>
+	</tr>
+	</table>
+
+
+	<script>
+		var tests = [
+			{ def: '', test: 'foo' },
+			{ def: 'var foo;', test: 'foo' },
+			{ def: 'var foo=null;', test: 'foo' },
+			{ def: 'var foo=\'\';', test: 'foo' },
+			{ def: 'var foo=\'abc\';', test: 'foo' },
+			{ def: 'var foo=123;', test: 'foo' },
+			{ def: 'var foo=false;', test: 'foo' },
+			{ def: 'var foo=true', test: 'foo' },
+			{ def: 'var foo=[];', test: 'foo' },
+			{ def: 'var foo=[1,2,3];', test: 'foo' },
+			{ def: '', test: 'foo.bar' },
+			{ def: 'var foo = {};', test: 'foo.bar' },
+			{ def: 'var foo = { bar:null };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:123 };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:\'\' };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:\'abc\' };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:true };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:false };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:[] };', test: 'foo.bar' },
+			{ def: 'var foo = { bar:[1,2,3] };', test: 'foo.bar' },
+		];
+		
+		for (var i = 0; i < tests.length; i++) {
+			var test = tests[i];
+			
+			test.def = test.def.replace('foo','foo'+i);
+			test.test = test.test.replace('foo','foo'+i);
+			
+			eval(test.def);		
+			
+			var evalTest = doEval(test.test);
+			var typeOfTest = doEval('typeof('+test.test+')');
+			var undefinedTest = doEval(test.test+' == undefined');
+			var nullTest = doEval(test.test+' == null');
+			var trueTest = doEval(test.test+' == true');
+			var falseTest = doEval(test.test+' == false');
+			var lengthTest = doEval(test.test+' == length');
+			
+			var tr = document.createElement('tr');
+			tr.appendChild(createTD(test.def));
+			tr.appendChild(createTD(test.test));
+			tr.appendChild(createTD(evalTest));
+			tr.appendChild(createTD(typeOfTest));
+			tr.appendChild(createTD(undefinedTest));
+			tr.appendChild(createTD(nullTest));
+			tr.appendChild(createTD(trueTest));
+			tr.appendChild(createTD(falseTest));
+			tr.appendChild(createTD(lengthTest));
+			
+			document.getElementById('table1').appendChild(tr);
+		}
+		
+		function createTD(content) {
+			var td = document.createElement('td');
+			td.innerHTML = content;
+			return td;
+		}
+		
+		function doEval(str) {
+			try {
+				return eval(str);
+			} catch(e) {
+				return e;
+			}		
+		}
+	</script>
+</body>
+</html>

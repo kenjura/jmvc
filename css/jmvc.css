@@ -1,0 +1,55 @@
+.JMVC_Button {
+	display: inline-block;
+	background: #66F;
+	border: 2px solid #00F;
+	color: white;
+	border-radius: 20px;
+	padding: 2px 5px;
+	cursor: pointer;
+}
+.JMVC_Button:hover {
+	background: white;
+	color: #66F;
+}
+
+.JMVC_TabNavigator {
+	--border: 3px solid orange;
+}
+
+.JMVC_TabBar {
+	padding-left: 20px;
+}
+
+.JMVC_Tab {
+	display: inline-block;
+	background: white;
+	border: 2px solid #00F;
+	border-radius: 10px 10px 0 0;
+	border-width: 2px 2px 0 2px;
+	padding: 2px 10px;
+	cursor: pointer;
+	color: #66F;
+	margin-right: 2px;
+	font-weight: bold;
+}
+.JMVC_Tab:hover {
+	background: #CFF;
+}
+.JMVC_Tab[selected=true] {
+	background: #00F;
+	color: white;
+}
+
+.JMVC_ViewStack {
+	background: white;
+	border: 2px solid #00F;
+	border-radius: 20px;
+	padding: 5px;	
+}
+
+.JMVC_ViewStack_View {
+	display: none;
+}
+.JMVC_ViewStack_View[selected=true] {
+	display: block;
+}

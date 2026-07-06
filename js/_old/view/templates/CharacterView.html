@@ -1,0 +1,112 @@
+<div id="~id~" class="CharacterView">
+	<div class="column">
+		<div id="~id~_CoreStats" class="section">
+			<h1>Basics</h1>
+			<div class="content">
+				<table>
+				<tr>
+					<th>Name</th>
+					<td>{~character.name~}</td>
+				</tr>
+				<tr>
+					<th>Total Level</th>
+					<td>{~character.level~}</td>
+					<!--<td class="editMode">{{NumericStepper({dataSource:data,dataField:'level'})}}</td>-->
+				</tr>
+				<tr>
+					<th>Class/Level</th>
+					<td>{~character.levelString~}</td>
+				</tr>
+				<tr>
+					<th>Max HP</th>
+					<td>{~character.maxHP~}</td>
+				</tr>
+				<tr>
+					<th>Stat Points</th>
+					<td>{~character.statPoints~}</td>
+				</tr>
+				</table>		
+			</div>
+		</div>	
+		<div id="~id~_ClassLevels" class="section">
+			<h1>Levels</h1>
+			<div class="content">
+				<table>
+				<tr>
+					<th>Level</th>
+					<th>Class</th>
+					<th></th>
+				</tr>
+				{~loop:character.levels~}
+				<tr>
+					<td>{~level~}</td>
+					<td>{~className~}</td>
+					<th><a class="linkButton" onclick="Controller.notify('CharacterView_DeleteLevel','{~level~}')">[delete]</a></th>
+				</tr>
+				{~end loop~}
+				<tr class="editMode">
+					<td colspan="2">
+						<input type="button" value="Add New Level" onclick="Controller.notify('CharacterView_AddNewLevel')" />
+					</td>
+				</tr>
+				</table>		
+			</div>
+		</div>	
+	</div>
+	<div class="column">
+		<div id="~id~_Attributes" class="section">
+			<h1>Attributes</h1>
+			<div class="content">
+				<table>
+				{~loop:character.attributes~}
+				<tr {?row.hidden?style="display:none;"??}>
+					<th>{~name~}</th>
+					<td>{~hidden~}</th>
+					<td title="{~getBreakdown()~}">{~display('score')~}</td>
+					<td{?row.moddable?? class="hidden"?}>({~display('mod')~})</td>
+					<td class="editMode{?row.moddable?? hidden?}">{{NumericStepper({dataSource:row,dataField:'baseValue'})}}</td>
+				</tr>
+				{~end loop~}
+				</table>		
+			</div>
+		</div>
+		<div id="~id~_Feats" class="section">
+			<h1>Feats</h1>
+			<div class="content">
+				<table>
+				{~loop:character.feats~}
+				<tr>
+					<th title="{~benefits~}">{~name~}</th>
+					<td><a class="linkButton" onclick="Controller.notify('CharacterView_DeleteFeat','{~id~}')">[delete]</a></td>
+				</tr>
+				{~end loop~}
+				<tr class="editMode">
+					<td colspan="2">
+						<input type="button" value="Add New Feat" onclick="Controller.notify('CharacterView_AddNewFeat')" />
+					</td>
+				</tr>
+				</table>		
+			</div>
+		</div>
+	
+	</div>
+	<div class="column">
+		<div id="~id~_Skills" class="section">
+			<h1>Skills</h1>
+			<div class="content">
+				<table>
+				{~loop:character.skills~}
+				<tr>
+					<th>{~name~} ({~basedOn~})</th>
+					<td title="{~getBreakdown()~}">{~display()~}</td>
+					<td><a class="linkButton editMode" onclick="Controller.notify('CharacterView_TrainSkill',{skillName:'{~name~}',value:'{~!row.trained~}'})">{:row.trained?'trained':'untrained':}</a></td>
+					<td></td>
+				</tr>
+				{~end loop~}
+				</table>		
+			</div>
+		</div>
+	
+	</div>
+
+</div>

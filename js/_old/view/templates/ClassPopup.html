@@ -1,0 +1,22 @@
+<div id="~id~" class="popup classPopup">
+	<h1>Choose a Class</h1>
+	<table class="selector">
+	<tr>
+		<th>Class</th>
+		<th>HP/lev</th>
+		<th>Skills</th>
+		<th>Class Skills</th>
+		<th>Starting Credits</th>
+	</tr>
+	{~loop:classList~}
+	<tr onclick="Controller.notify('ClassPopup_ClassClicked',{className:'{~name~}',numberOfLevels:document.getElementById('{~data.id~}_numberOfLevels').value})">
+		<td>{~name~}</td>
+		<td>{~HPPerLevel~} ({~HPLevel1~} at 1st level)</td>
+		<td>{~SkillsLevel1~}</td>
+		<td>{~ClassSkills~}</td>
+		<td>{~StartingCredits~}</td>
+	</tr>
+	{~end loop~}
+	</table>
+	Add this many levels: <input id="{~id~}_numberOfLevels" type="number" value="1" />
+</div>

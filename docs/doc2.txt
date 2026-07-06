@@ -1,0 +1,31 @@
+
+
+=Parsing and Rendering=
+
+==Which Method?==
+
+{|
+! !!Inline HTML !!SCRIPT Tag !!Pure JS
+|-
+|Inserting components into document ||Just put the tag where you want it ||Must wrap all JVML code in a SCRIPT tag ||Big messy SCRIPT block, inline JS
+|-
+|Inserting HTML into container ||Just put it in the tag ||Must redefine all HTML tags as JMVC components ||Ha ha no
+|-
+|Defining component template ||Write template into JS ||Write template into JS...might be able to write in SCRIPT tag ||Write template into JS
+|-
+|Passing values to component ||Use {eval syntax} ||Use {eval syntax} ||Write specific JS
+|-
+|Resistance to future HTML spec changes ||Vulnerable to new tags, invalidation of custom tags ||Less vulnerable ||Not vulnerable
+|}
+
+Inline HTML also has a major problem right now, in that parsing and rendering JVML requires a DOM object, and there are two different ones:
+
+{|
+! !!Browser DOM !!XML DOM
+|-
+|Can handle nodes ||Yes ||Yes
+|-
+|Can handle blocks of HTML/XML ||Yes ||NO!!!
+|-
+|Can handle namespaces ||NO!!! ||Yes
+|}

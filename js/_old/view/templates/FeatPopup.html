@@ -1,0 +1,17 @@
+<div id="~id~" class="popup classPopup">
+	<h1>Choose a Feat</h1>
+	<table class="selector">
+	<tr>
+		<th>Feat</th>
+		<th>Prerequisites</th>
+		<th>Benefits</th>
+	</tr>
+	{~loop:featList~}
+	<tr {?row.isAllowed?onclick="Controller.notify('FeatPopup_FeatClicked',{featName:'{~name~}'})"?class="disabled"?} title="{~why~}">
+		<td>{~name~}</td>
+		<td>{~featPrereqs~} {~otherPrereqs~}</td>
+		<td>{~benefits~}</td>
+	</tr>
+	{~end loop~}
+	</table>
+</div>

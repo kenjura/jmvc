@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	
+	<title>In Test</title>
+	
+	<style type="text/css">
+		body { 
+			font-family: verdana;
+			font-size: 12px;
+		}
+		
+		table {
+			max-width: 100%; 
+			border-color: gray;
+			border-width: 1px 1px;
+			border-style: solid;
+			border-collapse: collapse;
+		}
+		table td, table th {
+			border-color: gray;
+			border-width: 0 0 1px 1px;
+			border-style: solid;
+			margin: 0;
+			padding: 2px 5px;
+		}
+	</style>
+</head>
+<body>
+
+	<table>
+	<tr>
+		<td>'a' in window</td>
+		<td id="t1"></td>
+	</tr>
+	<tr>
+		<td>'b' in foo</td>
+		<td id="t2"></td>
+	</tr>
+	<tr>
+		<td>var foo = {}; 'c' in foo</td>
+		<td id="t3"></td>
+	</tr>
+	<tr>
+		<td>var foo = { d:null }; 'd' in foo</td>
+		<td id="t4"></td>
+	</tr>
+	<tr>
+		<td>var foo = { e:123 }; 'e' in foo</td>
+		<td id="t5"></td>
+	</tr>
+	</table>
+
+	<script>
+		
+		s('t1',doEval('\'a\' in window'));
+		s('t2',doEval('\'b\' in foo'));
+		s('t3',doEval('var foo = {}; \'c\' in foo'));
+		s('t4',doEval('var foo = { d:null }; \'d\' in foo'));
+		s('t5',doEval('var foo = { e:123 }; \'e\' in foo'));
+		
+		function out(str) {
+			document.getElementById('out').innerHTML += str + '<br />';
+		}
+		function s(id,str) {
+			document.getElementById(id).innerHTML = str;
+		}
+		
+		function doEval(str) {
+			try {
+				return eval(str);
+			} catch(e) {
+				return e;
+			}		
+		}
+	</script>
+</body>
+</html>

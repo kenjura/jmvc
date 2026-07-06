@@ -1,0 +1,342 @@
+=Version 3=
+
+==High-Level Goals==
+Inherited from v1:
+* Clean MVC separation
+* Views use html-format template
+* Central controller to handle cross-module communication
+
+Inherited from v2:
+* MXML-style markup parsing & rendering
+* Databinding
+* Component Library:
+** Primitive: Component, Container, DataRepeater
+** Controls: Button, Label, Checkbox, Radio, Dropdown, Image
+** Containers: Modal, Window, Group, ViewStack
+** DataRepeaters: TabBar
+** Complex: DataGrid, TabNavigator
+
+New in v3:
+* View:
+** True Flex style: components defined as separate files, combining HTML, JS, and CSS.
+** Uses XML throughout, including for main container page. (options for html5 w/o xhtml)
+** Server-side tools to aggregate and cache HTML/JS assets (ASP, ASP.Net, PHP, Java?)
+** Deferred rendering: don't bother rendering components whose data is not ready
+** Smart updating: don't just re-render the whole damn thing
+* Controller:
+** Event maps: written in XML, they represent complex event flows. Alternative to simple notification/subscription.
+* Model:
+** ?
+* Component Library:
+** SVG, Canvas, WebGL
+** "Plumbing" Components: non-view components that do functional work. (Usually for bundling as a module)
+** Modules: packaged components that load only when needed; no JS/HTML/CSS loaded otherwise.
+
+
+==JVML v2==
+
+===Markup===
+Components are written as a combined HTML/JS/CSS file, with extension .jvml. Example:
+<jvml:Component xmlns="http://jvml.org/ns/jvml">
+	<script>
+	// put JS here
+	</script>
+	
+	<elements /> ...
+	
+	<style>
+	// put CSS here
+	</style>
+</jvml:Component>
+
+This is loaded via AJAX, then parsed:
+* The whole thing is wrapped in a JS class representing that component.
+* Any script is wrapped inside the class.
+** "var" declarations become private variables. These will actually act like private variables. Somehow.
+** "public" declarations become class members (i.e. this.foo = null)
+** "[Bindable]" means something. No, really!
+** this.foo becomes a class member, as normal.
+* The className is determined by the filename. For instance, Foo.jvml is class Foo.
+** The first line (<jvml:Component> in the example) is the class it inherits from. Doesn't have to be Component.
+** Component itself will be defined in pure JS.
+* Style tag: not sure. Merged into body? Head? Should this even exist?
+* All other elements are treated as the component's template, as written in JVML.
+
+Since the loading is asynchronous, the parser is smart enough to wait for all class definitions before trying to parse components it doesn't understand yet.
+
+===Parsing===
+Templates and innerHTML are treated the same way, using JVML. Specifically, they are stored as text.
+
+Important! The entire component structure is instantiated as JS objects, preserving the structure, before rendering. This might be a middle step between Parse and Render, or it might just be part of Render.
+
+Important! The parser should only have to run once. Ever! Even for itemRenderers! Anything that could be re-processed for any reason should already have an instantiated prototype ready for duplication. Stop reading the damn DOM! Stop processing text! Stop confusing the shit out of debuggers!
+
+An itemRenderer is not a template, it's an object that renders items. As such, it's not a "component", even though it's written in JVML. It's a block of code. Once parsed, it should become an engine into which data may be fed, and HTML produced, without further parsing.
+
+===Rendering===
+Somewhat different from v2.
+
+Preferred:
+* The entire structure is rendered completely, based on what data exists at the time.
+** Suggested best practice: if the model depends on asynchronous data, just wait until it's ready before displaying. May want a preloader of some kind.
+** Also a possibility: define how components will render when they have no data yet.
+* In effect, a huge block of HTML is generated before anything is written. Once it's totally ready, the whole thing is slapped down on the page.
+** Or rather, a huge block of HTML...for each top-level component on the outermost container.
+* Best practice: each component should override update().
+** Essentially, check the payload to determine which bound properties changed, and update UI minimally.
+** This suggests that the Databinding engine should deliver a single, packaged payload, instead of many updates at once. Or perhaps that JMVC_Component will be smart enough to bundle the payloads together before actually running update().
+
+For example:
+
+application = { b:2, d:4, someData:[{label:'first'},{label:'second'}] };
+
+myApp.html
+(bunch of HTML, then...)
+<Foo a="1" b="{application.b}">
+	<Bar id="bar" c="3" d="{application.d}" />
+	<DataRepeater data="{application.someData}">
+		<itemRenderer>
+			<Label text="{item.label}" />
+		</itemRenderer>
+	</DataRepeater>
+</Foo>
+
+Foo.jvml
+<jvml:Component>
+	<script>
+		public var a;
+	</script>
+	
+	<int id="b" />
+	
+	<h1>This is a Foo</h1>
+	
+	a={a}, b={b}
+	
+	{~innerHTML~}
+</jvml:Component>
+
+Bar.jvml
+<jvml:Component>
+	<string id="c" />
+	<script>
+		[Bindable] public var d;
+		var priv1;
+	</script>
+	
+	<Label text="this is a label" />
+	<Label text="{c}" />
+	<Label text="{d}" />
+</jvml:Component>
+
+Parser:
+* Found components: Foo, Bar, DataRepeater
+** Note: this would be a good time to fetch them, if using load-on-demand instead of aggregation
+* For each:
+** Fetch the JVML file.
+*** Default: AJAX it.
+*** Aggregated: find it in the big ol' aggregated file of doom.
+*** On-Demand: AJAX it.
+** While that's going on, asynchronously parse out the attributes and store them temporarily.
+** Once the fetch is done, grab the internal template from the JVML file.
+** Using the class' constructor, generate the JVML that it stands for.
+** Replace the component instantiator in the original document. (Note: we're still working with a clone of the XML; no actual document updates yet)
+** Recurse on the new content.
+
+So, after the first pass, we get:
+<h1>This is a Foo</h1>
+
+a=1, b=2
+
+<Label text="this is a label" />
+<Label text="3" />
+<Label text="4" />
+
+<Label text="first" />
+<Label text="second" />
+
+and:
+
+components = [
+	{ type:'Foo', id:"foo1" (auto), a:1 (databound), b:2 (databound, typed as int), factory: { a:'1', b:'{application.b}' }, children: &Bar#bar, &HTMLPrimitive#foo1_h1_1 },
+	{ type:'HTMLPrimitive', id="foo1_h1_1", innerHTML: 'This is a Foo', children: null },
+	{ type:'TextPrimitive', id="foo1_text_1", text: 'a=1, b=2', textFactory: 'a={a}, b={b}', children: null },
+	{ type:'Bar', id:"bar", c:3 (databound), d:4 (databound, typed as string), localVariables:{ priv1:null }, factory: { c:'3', d:'{application.d}' }, children: null },
+	{ type:'DataRepeater', id:'dataRepeater1' (auto), data:(pointer), factory: { data:'{application.someData}', itemRenderer: &ItemRenderer#itemRenderer1 }, children: null },
+	{ type:'ItemRenderer', id:'itemRenderer1' (auto), factory: { template: '<Label text="{item.label}" />' } }
+	
+
+Already seeing a problem here. Maybe we should try a total replacement before any parsing at all. Imagine:
+<Foo a="1" b="{application.b}">
+	<script>
+		public var a;
+	</script>
+	
+	<int id="b" />
+	
+	<h1>This is a Foo</h1>
+	
+	a={a}, b={b}	
+	
+	<Bar id="bar" c="3" d="{application.d}" />
+		<string id="c" />
+		<script>
+			[Bindable] public var d;
+			var priv1;
+		</script>
+		
+		<Label text="this is a label" />
+		<Label text="{c}" />
+		<Label text="{d}" />
+	</Bar
+	
+	<DataRepeater data="{application.someData}">
+		<itemRenderer>
+			<Label text="{item.label}" />
+		</itemRenderer>
+	</DataRepeater>
+</Foo>
+
+This is interesting, because it handles the scope issue that was lacking before. Of course, the script and style tags are a little weird. And of course, itemRenderers. Sigh.
+* With this, you still have to re-parse fucking itemRenderers every time. Is there a way around this? Perhaps, but first...
+* It looks like this method might avoid all other known use cases of recursive parsing (such as containers whose templates contain other components). So yay!
+* As for ItemRenderers, maybe the key is making the right factory.
+** During replacement, leave the itemRenderer as-is.
+** During parsing, it will be parsed as a single, non-displayed component. It has no final values, just a factory. (by virtue of being an itemRenderer)
+** At render time, the itemRenderer component will be deep-copied as many times as needed to repeat for {data}. The result will be inserted into the DataRepeater's container for repeatedHTML.
+* And just like that...only one round of parsing!
+** Don't believe me? Try this!
+
+<itemRenderer id="ir2">
+	<h3>Inside an IR2</h3>
+	<Label text="{item.label}" />
+</itemRenderer>
+
+<DataRepeater data="{foo}">
+	<itemRenderer>
+		<Label text="{item.label}" />
+		<Image source="{item.imgSrc}" />
+		<h3>Foobly</h3>
+		<Container>
+			<Label text="I'm in a container!" />
+		</Container>
+		<TabBar data="{item.tabs}" />
+		<DataRepeater data="{item.subData}" itemRenderer="ir2" />
+		<DataRepeater data="{item.subData2}">
+			<itemRenderer>
+				<Label text="{parent.item.label}" />
+			</itemRenderer>
+		</DataRepeater>
+	</itemRenderer>
+</DataRepeater>
+
+foo = [
+	{ label:'foo1', imgSrc:'foo1.jpg', tabs:['foo1tab1','foo1tab2','foo1tab3'], subData:[ {label:'foo1sub1'}, {label:'foo1sub2'} ], subData2: [ 1,2,3 ] },
+	{ label:'foo2', imgSrc:'foo2.jpg', tabs:['foo2tab1','foo2tab2','foo2tab3'], subData:[ {label:'foo2sub1'}, {label:'foo2sub2'} ], subData2: [ 4,5,6 ] },
+	{ label:'foo3', imgSrc:'foo3.jpg', tabs:['foo3tab1','foo3tab2','foo3tab3'], subData:[ {label:'foo3sub1'}, {label:'foo3sub2'} ], subData2: [ 7,8,9 ] }
+]'
+
+
+---REPLACEMENT PHASE---
+<itemRenderer id="ir2">
+	<h3>Inside an IR2</h3>
+	<Label text="{item.label}" />
+</itemRenderer>
+
+<DataRepeater>
+	<itemRenderer>
+		<span class="JMVC_Label">{item.label}</span>
+		<img class="JMVC_Image" src="{item.imgSrc}" />		
+		<h3>Foobly</h3>
+		<span class="JMVC_Container">
+			<span class="JMVC_Label">I'm in a container!</span>
+		</span>
+		
+		<span class="JMVC_TabBar" data="{item.tabs}">
+			<itemRenderer>
+				<Tab label="{item.label}" />
+			</itemRenderer>
+		</span>
+		
+		<!-- only manually replaced up to here... -->
+		
+		<DataRepeater data="{item.subData}" itemRenderer="ir2" />
+		<DataRepeater data="{item.subData2}">
+			<itemRenderer>
+				<Label text="{parent.item.label}" />
+			</itemRenderer>
+		</DataRepeater>
+	</itemRenderer>
+</DataRepeater>
+
+
+
+
+before I get too much further, I need to ask:
+* what's actually going on here?
+* the whole point is to only parse once, right?
+* replacement doesn't need to replace component instantiators...the only thing it needs to do is bring all templated JVML into the main body, so it can be parsed once and only once.
+* contained JVML will already be parsed once. duh
+* itemRenderers are dicks. But the solution was already discussed...the itemRenderer itself is a component with a factory only. It will be duplicated at render time, no re-parse needed (just a re-eval).
+* so...really the first solution is fine, isn't it? I mean, recursive replacement is inevitable, but not recursive rendering. right?
+* note to self: try not to architect ground-breaking, one-of-a-kind software architectures when drunk at 3 AM.
+
+
+
+
+=Valid Ways to Insert Markup Into HTML=
+Talking about markup in actual HTML, as seen by the browser.
+
+==Script Tag==
+;Example:
+<script type="text/JVML">
+	<Label text="hello there" />
+	<Button click="doSomething()" />
+</script>
+
+;Advantages:
+* HTML5-friendly
+* Won't render at all unless the browser actually understands JVML
+* Can use XML formatting (i.e. self-closing tags) ? Maybe? Clack?
+* If used exclusively, compartmentalizes DOM parsing
+
+;Disadvantages:
+* Annoying to have to use a SCRIPT tag every time you want to wrap a simple tag
+** You could just wrap everything in it, but that defeats other purposes
+
+
+==XHTML5==
+
+<div>This is HTML</div>
+<jvml:Label text="this is not" />
+
+;Advantages:
+* Awesome! Perfect!
+
+;Disadvantages:
+* Don't think it actually works in any browser.
+
+
+==Prefixed Custom Tags==
+
+<div>This is HTML</div>
+<JVML_Label text="this is not"></JVML_Label>
+
+;Advantages:
+* Avoids possible name conflicts (perhaps a future HTML spec might define Label, Button, etc)
+
+;Disadvantages:
+* Slightly verbose
+* Custom tags cannot self-close
+
+
+==Non-Prefixed Custom Tags==
+
+<div>This is HTML</div>
+<Label text="this is not"></Label>
+
+;Advantages:
+* Most terse syntax
+
+;Disadvantages:
+* Possible name conflicts

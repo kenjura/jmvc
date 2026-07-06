@@ -1,0 +1,13 @@
+
+body {
+	font-size: 10pt;
+	font-family: 'Ubuntu', sans-serif;
+}
+
+.AnimalView {
+	display: inline-block;
+	border-radius: 20px;
+	background: #87CEFA;
+	margin: 5px;
+	padding: 10px;
+}

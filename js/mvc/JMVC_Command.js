@@ -1,0 +1,3 @@
+function JMVC_Command() {
+	
+}

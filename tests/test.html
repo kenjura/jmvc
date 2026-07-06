@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<!--<meta http-equiv="X-UA-Compatible" content="IE=EmulateIE8" >-->
+	
+	<title>JavaScript MVC v0.0</title>
+	<link rel="stylesheet" type="text/css" href="css/jmvc.css" />
+	<link rel="stylesheet" type="text/css" href="css/app.css" />
+	
+</head>
+
+<body>
+
+	<!-- TEST 1: ensure that getElementsByTagName is always depth-first! -->
+
+	<Tag id="a">
+		<div id="a1">
+			<Tag id="a1a"></Tag>
+			<span id="a1b"></span>
+		</div>
+		<Tag id="a2">
+			<Tag id="a2a"></Tag>
+			<input id="a2b"></input>
+		</Tag>
+	</Tag>
+	<Tag id="b">dfsd
+		<form id="b1">asdfsadf
+			<iframe id="b1a"></iframe>
+		</form>
+		<Tag id="b2">
+			<img id="b2a" />
+			<Tag id="b2b">asdfsdaf</Tag>
+		</Tag>
+	</Tag>
+	<Tag id="c1"></Tag>
+	
+	<div id="output" style="margin: 10px; padding: 10px; background: black; color: white; font-size: 16px; font-weight: bold;"></div>
+	
+	
+	<script>
+	var tags = document.body.getElementsByTagName('*');
+	for (var i = 0; i < tags.length; i++) {
+		if (tags[i].id=='output') break;
+		document.getElementById('output').innerHTML += tags[i].tagName + '#' + tags[i].id + '<br />';
+		if (i>100) break;
+	}
+	</script>
+	
+	
+	<!-- TEST 2: ensure that JLEXer will be able to find all defined properties of each component, even before instantiation -->
+	<h2>Test 2</h2>
+	<div id="output2" style="margin: 10px; padding: 10px; background: blue; color: white; font-size: 16px; font-weight: bold;"></div>
+	<script>
+	function SuperClass() {};
+	SuperClass.prototype.prop1 = null;
+	SuperClass.prototype.prop2 = null;
+	SuperClass.prototype.prop3 = null;
+	SuperClass.prototype.method1 = function() {};
+	
+	function SubClass() {};
+	SubClass.prototype = new SuperClass();
+	SubClass.prototype.prop4 = null;
+	SubClass.prototype.prop5 = 'prop5';
+	SubClass.prototype.method2 = function() {};
+	
+	var p = SubClass.prototype;
+	for (var i in p) {
+		if(typeof(p[i])=='function') continue;
+		document.getElementById('output2').innerHTML += i+':'+p[i]+' ('+typeof(p[i])+')<br/>';
+	}
+	
+	</script>
+	
+	
+	<!-- TEST 3 -->
+	<h2>Test 3</h2>
+	<p>Ensure that browser can run DOM operations on a copy of a getElementsByTagName result set without actually modifying the real DOM (thus triggering page re-render)</p>
+	<h3>Test Area</h3>
+	<div id="test3area">
+		<div style="color: red">foo</div>
+		<div id="test3div">check my ID</div>
+		<div onclick="alert('foo')">click me</div>
+		<div>
+			I have child nodes.
+			<span>Such as this one</span>
+			<table>
+				<tr>
+					<td>And</td>
+					<td>these</td>
+					<td>table</td>
+					<td>cells</td>
+				</tr>
+			</table>
+		</div>
+	</div>
+	<div id="output3" style="margin: 10px; padding: 10px; background: blue; color: #009900; font-size: 16px; font-weight: bold;"></div>
+	<script type="text/javascript">
+	var tags = document.getElementById('test3area').getElementsByTagName('*');
+	for (var i = tags.length-1; i > 0; i--) {
+		var tag = tags[i].cloneNode(true);
+		document.getElementById('output3').innerHTML += tag.tagName + '#' + tag.id;
+		for (var j = 0; j < tag.attributes.length; j++) {
+			document.getElementById('output3').innerHTML += '@'+tag.attributes[j].name+'='+tag.attributes[j].value;
+			tag.removeAttributeNode(tag.attributes[j]);
+		}
+		document.getElementById('output3').innerHTML += ':'+tag.innerHTML.replace(/</g,'&lt;').replace(/>/g,'&gt');
+		for (var j = 0; j < tag.childNodes.length; j++) {
+			tag.removeChild(tag.childNodes[j]);
+		}
+		//document.getElementById('output3').innerHTML += '&lt;'+tag.tagName+'&gt;'+tag.innerHTML+'&lt;'+tag.tagName+'&gt;';
+		document.getElementById('output3').innerHTML += '<br/>';
+	};	
+	
+	</script>
+</body>
+</html>

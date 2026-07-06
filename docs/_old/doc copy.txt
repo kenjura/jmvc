@@ -1,0 +1,18 @@
+note: component behaviors
+ -- JMVC_Component: uses Template and data to render content. 
+ -- -- extended by: Button, Label, NumericStepper, etc.
+ -- JMVC_Container: contains other Components. Cannot have a template.
+ -- JMVC_ItemRenderer: merely stores template. a DataRepeater will use its template later.
+ -- JMVC_DataRepeater: data is an array, template comes from ItemRenderer. For each element, renders the template of the ItemRenderer.
+ -- -- extended by: TabNavigator, ViewStack
+ 
+ 
+Basic JLEX syntax:
+
+Any JLEX object "obj" can be represented as an XML node, wherein:
+ - the tagName is obj.tagName
+ - all attributes of the node are mapped to the same attribute name in obj
+ - all subnodes of the node matching an ''existing'' attribute name are mapped similarly
+ - any attribute or subnode value enclosed entirely in curly braces is evaluated
+ - curly braces within an attribute/subnode value are evaluated and toString()ed in place
+ 

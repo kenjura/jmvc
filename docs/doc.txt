@@ -1,0 +1,264 @@
+NOTE TO SELF
+
+You should probably just defer all evals. Store all expected and unexpected properties as literal strings. Let the Template renderer sort it out. That's it's job!
+
+
+
+
+=Components=
+
+==Model==
+JMVC_Component
+	id
+	data
+	template
+	components
+	tagName
+	innerHTML
+	
+==What to Do==
+* Step 1: Parse
+** Parser reads HTML, instantiates objects, does not render
+* Step 2: Render
+
+
+==How to Parse==
+JMVC_ComponentParser is invoked.
+
+===HTML Representation===
+<tagName id="" data="" template="">innerHTML</tagName>
+
+or...
+
+<tagName>
+	<id></id>
+	<data></data>
+	<template></template>
+	innerHTML
+</tagName>
+
+or anything in-between
+
+===Parsing Process===
+ * search for tags by name (getElementsByTagName, using array limited only to valid JMVC_Component tagNames). iterate BACKWARDS
+ ** by iterating backwards, we ensure that we always parse the deepest node first
+ ** however, it is crucial to ensure the parser makes only a single pass. Thus, it will use getElementsByTagName(*) and check the name within each loop
+ * for each...
+ ** search specifically for the above-defined attributes, in either form
+ ** if both are present, report error, and prefer the second one
+ ** all values String by default; treat value of "{expr}" as eval(expr), and values such as "foo {bar} baz {qux}" as "foo "+eval(bar)+" baz "+eval(qux)
+ *** note to self: make sure components have a _this for events ?
+ ** all other attributes pass through to the final HTML element as-is (except those overwritten by JS, see "[[#Events]]")
+ *** store in obj.htmlAttributes
+ ** all innerHTML '''other than node-style attributes''' passes through as-is
+ *** store as innerHTML
+ *** use (UNKNOWN METHOD) to remove processed attributes
+ **** DOM? ugh. maybe.
+ **** regex? bleh
+ 
+ ===Components Within Components===
+ This is allowed:
+ <tagName>
+	<tagName2>
+		<tagName3 />
+	</tagName3>
+</tagName>
+
+But how does it work? 
+
+...
+
+i'll get back to that. meanwhile, some examples:
+
+<Group>
+	<div>foo</div>
+	<Button label="narr" />
+</Group>
+
+In the example above, a Group component contains both HTML and another component. Technically, any Component can contain any other in its innerHTML; however, if there is no {~innerHTML~} in its template, it will never be rendered.
+
+Group implements the interface IComponentContainer (which happens to be imaginary), specifying that it indeed has {~innerHTML~} in its hard-coded template. It also implements the "childComponents" property, which allows direct access to child component instances.
+
+
+<ViewStack selectedIndex="0">
+	<div>(all sorts of HTML in here)</div>
+	<span>(all sorts of HTML in here)</span>
+	<Group>(all sorts of HTML in here)</Group>
+</ViewStack>
+
+A ViewStack automatically wraps each of its top-level children in a div, which is position: absolute, height 100%, width 100%, and all hidden by default except the one specified by "selectedIndex". It then responds to the setting of the "selectedIndex" property by making the appropriate element visible.
+
+What's happening here is that the ViewStack is basically allowing its innerHTML to pass through, with a few modifications (the aforementioned wrappers). Components inside render literally, as they would anywhere else.
+
+Inside, it is using a template to add its own necessary attributes, then including {~innerHTML~}, but only after modifying innerHTML. Still, it can be said to implement IComponentContainer.
+
+TabNavigator is a similar component; it simply marries a TabBar with a ViewStack, automatically binding the two together.
+
+
+<DataRepeater>
+	<itemRenderer>
+		<h1>{~item.title~}</h1>
+		<p>{~item.description~}</p>
+		<img src="{~item.imageUrl~}" />
+		<Button label="submit" click="application.someProperty=item.foo" />
+	</itemRenderer>
+</DataRepeater>
+
+This is a very different example from Group or ViewStack. "itemRenderer" is not an HTML node; it is a property of the DataRepeater class. As such, it will be found in the parsing process, and not passed through as innerHTML. This is good.
+
+At render time, the DataRepeater will iterate through its data[] property. For each, it will render the entire itemRenderer template, using data[i] as the data node for each template.
+
+This method is very simple, and allows for simplistic updating via re-render. However, it means the above example is invalid. A direct JLEX representation of JMVC_Button is nonsense here...it will be passed to the browser as pure HTML, and will not be rendered.
+
+Alternatively, DataRepeater could call on JLEX to parse and render its contents each time it iterates. This is kind of ugly, performance-wise, but would allow for Component representations. Of course, it could get pretty hilarious with DataRepeaters containing other DataRepeaters, but, well, that's nested loops for ya.
+
+Performance-minded individuals can use Template syntax to embed components within an ItemRenderer. Surely it will have greater performance. Perhaps.
+
+
+
+ 
+==How to Render==
+JMVC_ComponentRenderer is invoked. (This may happen at any time after parsing; coded by default, but each app can insert events between Parse and Render)
+
+
+=Databinding=
+
+==In Code==
+Any variable anywhere can be databound. The best practice is that only properties of VOs in the Model should be databound.
+
+To enable databinding on a property of object "obj", simply execute:
+	Databinding.bind(obj, variable);
+	
+If you really feel the need to bind a global-scope variable, just use "window" as the object reference.
+
+Whenever a databound variable is changed, its setter function sends a notification to the Databinding engine. To keep performance reasonable, these notifications go into a queue; only after 100ms of silence (by default) will the Databinding engine run. Thus, updating 1000 variables at once will not require 1000 passes of rendering...only 1.
+
+The databinding engine sends the notification "DataBoundValueChanged". Thus, any object may register for that notification. The best practice is that only Components will do this, and, most importantly, that in their handler for that notification, they will ensure that one of their own properties changed before calling for a re-render.
+
+Consider this model:
+Animal
+	species:'tiger'
+	numberOfLegs:4
+	
+And this view:
+AnimalView
+	template:'Hello I am a {~species~}. I have {~numberOfLegs~} legs.'
+	data:(expecting instance of Animal)
+	
+The Animal class would bind its two properties using Databinding.bind(this,propertyName). Then, the AnimalView class would register for the DataBoundValueChanged notification. Its handler might look like this:
+	function handle_dataBoundValueChanged(payload) {
+		if (payload.object != this.data) continue;
+		this.update();
+	}
+	
+As such, any time the particular instance of Animal that AnimalView was rendering was updated, the AnimalView would re-render. If there were 100 AnimalViews each bound to one of 100 Animals, and you changed a property of all 100 Animals, all 100 AnimalViews would update...using only a single iteration of the Databinding engine (but, of course, 100 calls to render(). This is a problem to be solved in a future version; in short: render queues combining HTML for as few DOM updates as possible).
+
+==In JLEX==
+Databinding can be accomplished in JLEX. Consider this example:
+	<Button data="{application.someVar}" label="Click this button to {data.action}" click="application.someMethod()" />
+	
+The curly braces indicate that the content is not pure text, but rather an expression to be evaluated. This does not necessarily indicate a databinding interest, as it might in other languages (e.g. MXML). This framework does not implement databinding interests, it requires the implementer to do so (see above). These expressions are evaluated at the time of rendering (and re-rendering).
+
+In a future rendition, perhaps the {data.action} expression would automatically push "data.action" to an array of databinding interests. Said array would be consulted automatically in handle_dataBoundValueChanged (through the magic of inheritance); any object/property combo that failed to validate against the array would not trigger a re-render. Presumably, this would improve performance. But perhaps not.
+
+Consider this: let's say your model consists of a single VO with 50 bindable properties. And you have 50 instances of that VO. Thus, you have 2500 bindable properties. Now let's say you have 50 components, each tied to one instance. So every time the Databinding engine triggers an updateRequest, each of 50 components must iterate through each of its 50 bound properties (a total of 2500 iterations), all in an effort to avoid rendering needlessly. Keep in mind, those with values that did indeed change are still going to end up re-rendering, despite everything. So will this actually be faster than simply forcing a refresh of all 50 components every time?
+
+It would all depend on real-world tests. If, for instance, each re-render takes 10ms, and each full scan of 50 properties takes 5ms, then re-rendering all without scanning would require 500ms, whereas scanning would require 250ms plus rendering time; if only 1 component needed to update, that's 260ms. If half of them did, that's 500ms. If all, 750ms. Of course, these numbers all come from nowhere. Real-world tests are the only way to know.
+
+===Deferred Evaluation===
+Consider this example:
+	<Button label="{data.label}" data="{application.someData}" click="{this.doSomething()}" />
+	
+During the render phase, these expressions will be evaluated. {application.someData} makes perfect sense at rendering time; the Component's "data" property will be set to the pointer to that variable.
+
+But what about {data.label}? Sure, that means plenty in the context of the Component itself, but we're in the renderer; not only does "data" not exist in the current scope, but the "data" attribute hasn't even been read yet! And of course {this.doSomething()} is in the same boat; "this" is just not the right reference in this context, and even if it were, the Component hasn't even been instantiated.
+
+Thus, deferred evaluation. 
+
+It's a very simple trick with strings. The correct syntax is:
+	<Button label="{{data.label}}" data="{application.someData}" click="{{this.doSomething()}}" />
+
+The Renderer will evaluate expressions matching \{(.*?)\} as eval(\1). However, those matching \{\{(.*?)\}\} will instead have their outer curly braces stripped, and stored as strings. Thus, {{data.label}} becomes {data.label}, remaining a string.
+
+Later, during Component.render(), any property matching \{(.*?)\} will be evaluated as eval(\1). Presumably, by this point, these expressions now have meaning.
+
+This is accomplished as follows:
+ - during template rendering, when a simple eval is encountered, and the result is a string, it will check to see if the result matches \{(*.?)\}.
+ - if it does, it will eval it again. simple enough.
+ 
+This might have a performance impact. There will be a lot of strings that aren't deferred evaluations. Hmm.
+
+
+===Events===
+<Button label="foo" click="this.doSomeAction" />
+<Button label="foo" click="{this.doSomeAction}" />
+<Button label="bar" click="{{this.doSomeAction}}" />
+<Button label="foo" click="this.doSomeAction()" />
+<Button label="foo" click="{this.doSomeAction()}" />
+<Button label="bar" click="{{this.doSomeAction()}}" />
+
+Which of these is right?
+
+Let's assume that Button actually has a function called doSomeAction(). So, which do you use?
+
+The first example passes "this.doSomeAction" as a literal string. This is actually the intended syntax. "click" is defined in JMVC_Components.eventNames[]. Thus, the parser will seek it and store it in obj._eventHandlers. The constructor will automatically register itself to 'JMVC_Button_'+id+'_click', and handle it with the anonymous function:
+	function (args) { 
+		if (typeof(this._eventHandlers['click'])=='string') 
+			eval(this._eventHandlers['click']+'('+args+')'); 
+		else if (typeof(this._eventHandlers['click'])=='function') 
+			this._eventHandlers['click'].call(this,args);
+	}
+
+The second example is wrong. The parser will evaluate "this.doSomeAction". If the Parser instance itself happens to have a method called doSomeAction, it will set the handler to this pointer. That's bad. Likely, it won't have the function, and a JS error will occur in the Parser.
+
+The third example is right. It uses deferred evaluation, so while the handler will initially bet set to {this.doSomeAction} (invalid JS), it will later be re-set during preRender as eval('this.doSomeAction'), which will store the valid function pointer in the handlers[] array. As seen above, this is a valid use case.
+
+Examples 4-6 are wrong, as they all indicate that the handler should be executed during parsing/rendering, rather than as a response to the event. That's just basic event handler logic. If you want to do something like this, you need to wrap it in an anonymous function. Either of the following is valid:
+
+<Button label="foo" click="function() { this.doSomeAction() }" />
+<Button label="foo" click="{{function() { this.doSomeAction() }}}" />
+
+The first (in both sets) is preferred. The performance is the same either way--one eval() is happening no matter what--but the first way is more easily read, and certainly less confusing when anonymous functions are used.
+
+Of course, it will be tempting to use {this.doSomeAction}. Likely the most common use of evaluation is to set the "data" property, e.g. <Button data="{application.someData}" />. Most templates rely entirely on the "data" property, and have no particular reason to need other databound expressions. Thus, users might get the idea that single curly-braces mean "this content isn't a literal string, but rather a JS expression". Thus, a function pointer seems like it ought to go in braces. It oughtn't.
+
+There's no good way around this. The fact is that, without braces, every attribute is interpreted as text. Of course, "click" in such attributes have special meaning as text. "Label" and others do not; deferred evaluation is the only way to "bind" such properties. So really, not using deferred evaluation for events is kind of a hack; it could be said to be syntactic sugar, but, well, whatever. It's consistent that event handlers expect plain text, and attributes expect braces in order to eval.
+
+===Template Syntax===
+I should probably change {~foo~} to just {foo}. That would make template syntax consistent with evaluation and Databinding syntax.
+
+There is still call for a special syntax for Template actions, such as {~loop~}. And of course, {~foo~} was chosen because curly braces aren't exactly the rarest thing in text, and it was thought accidental templating expressions might pop up a lot more frequently using just curly braces than curly brace + tilde. That, of course, is not a concern in JLEX; curly braces rarely find their way into HTML attributes. And of course, curly braces only have meaning in '''expected''' properties...they are not evaluated in innerHTML or unexpected properties.
+
+Hmm. That's an interesting point.
+
+Maybe {~foo~} means "evaluate 'foo' you bastard, I don't care if we're in an expected property or not!". But then, maybe my previous statement was erroneous. Perhaps a user might like to write:
+	<Button class="someClass someOtherClass {application.someThirdClass}"/>
+	
+What now? Tell him to fuck off? Probably, as that's a pretty stupid example. But maybe less stupid with a Group, TabNavigator, etc. So what of it? It's a simple enough expression to evaluate at parse time. Why not allow it?
+
+In that case, {~foo~} once again becomes a redundant copy of {foo}. That's probably for the best. The tilde ought to be reserved for special commands. {~loop:foo~} becomes {~loop:foo}. (or maybe not)
+
+As for confusion? Well, in a world of JLEX, most users of JMVC have little need to write their own templates; it's only necessary to write custom components. If you're going to do that, you can be trusted to escape your damn curly braces.
+
+Oh damn. How do you do that, exactly?
+
+hehehe...
+
+
+=Pseudocode=
+
+==Parser==
+var tags = document.body.getElementsByTagName('*');
+for (var i = tags.length-1; i > 0; i++) {
+	if (tag.tagName is not in valid list) continue;
+	instantiate Component as "obj"
+	for each attribute
+		if in hard-coded list (found in JMVC_Component definition)
+			(this requires that all properties be set to null, not undefined)
+			set obj[propertyName] from attribute value (eval if necessary)
+		else (not in hard-coded list)
+			set as obj.htmlAttributes.(attrName)
+		
+	
+	
+}

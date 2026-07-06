@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<!--<meta http-equiv="X-UA-Compatible" content="IE=EmulateIE8" >-->
+	
+	<title>JavaScript MVC v0.0</title>
+	<link rel="stylesheet" type="text/css" href="../css/jmvc.css" />
+	<link rel="stylesheet" type="text/css" href="../css/app.css" />
+	
+	<!-- JMVC Core: MUST INCLUDE FIRST!!! -->
+	<script type="text/JavaScript" src="../js/mvc/JMVC_Controller.js"></script>
+	<script type="text/JavaScript" src="../js/mvc/JMVC_Component.js"></script>
+	<script type="text/JavaScript" src="../js/mvc/JMVC_Databinding.js"></script>	
+	<script type="text/JavaScript" src="../js/Template.js"></script>	
+	<script type="text/JavaScript" src="../js/Utils.js"></script>		
+	
+	<style type="text/css">
+		#renderTarget .JMVC_Component {			
+			display: inline-block;
+			margin: 0 3px 3px 0;
+			padding: 2px;
+			border: 1px solid gray;
+		}
+		#renderTarget ul {
+			margin: 0;
+			padding: 0;
+		}
+		#renderTarget li {
+			color: gray;
+			font-size: 8px;
+			list-style: none;
+		}
+	</style>
+</head>
+
+<body>
+
+	<h1>Test: databinding interests</h1>
+	
+	<p>This test is meant to establish which approach is better: always re-rendering all Components every time the data changes, or conditionally rendering based on whether or not a variable the component is interested in actually changed.</p>
+	
+	<div>
+		<h2>Test Form</h2>
+		<table>
+		<tr>
+			<td># of VOs (and Views)</td>
+			<td><input type="text" value="50" id="numberOfVOs" /></td>
+		</tr>
+		<tr>
+			<td># of properties per VO</td>
+			<td><input type="text" value="50" id="numberOfPropertiesPerVO" /></td>
+		</tr>
+		<tr>
+			<td># of Views actually affected</td>
+			<td><input type="text" value="25" id="numberOfViewsActuallyAffected" /></td>
+		</tr>
+		<!--
+		<tr>
+			<td># of props per VO changed</td>
+			<td><input type="text" value="50" id="numberOfPropsPerVOChanged" /></td>
+		</tr>
+		-->
+		<tr>
+			<td>View template</td>
+			<td><textarea id="viewTemplate">
+				<ul class="view">
+				{~loop:data.vos~}
+					<li>{~row.value~}</li>
+				{~end loop~}
+				</ul>
+			</textarea></td>
+		</tr>
+		<tr>
+			<td>Databinding Method</td>
+			<td><select id="databindingMethod">
+				<option value="renderAll">always re-render all components</option>
+				<option value="conditional">re-render only components whose data has changed</option>
+			</select></td>
+		</tr>
+		<tr>
+			<td></td>
+			<td><input type="button" onclick="execute()" value="run the test" /></td>
+		</tr>
+		</table>
+	</div>
+	
+	<div>
+		<h2>Results</h2>
+		<div id="resultsTarget"></div>
+	</div>
+	
+	<div>
+		<h2>Render Area</h2>
+		<div id="renderTarget"></div>
+	</div>
+	
+	<script type="text/javascript">
+	var VOs;
+	var views;
+	
+	var nVOs;
+	var nPPVO;
+	var nVAA;
+	var dm;
+	var vt;
+	
+	var timeStart;
+	var timeCreationComplete;
+	
+	function execute() {
+		nVOs = document.getElementById('numberOfVOs').value;
+		nPPVO = document.getElementById('numberOfPropertiesPerVO').value;
+		nVAA = document.getElementById('numberOfViewsActuallyAffected').value;
+		//var nPPVOC = document.getElementById('numberOfPropsPerVOChanged').value;
+		dm = document.getElementById('databindingMethod').value;
+		vt = document.getElementById('viewTemplate').value;
+		
+		timeStart = (new Date()).getTime();
+		
+		// create VOs
+		VOs = [];
+		for (var i = 0; i < nVOs; i++) {
+			var vo = {};
+			for (var j = 0; j < nPPVO; j++) {
+				var vop = 'property'+j;
+				vo[vop] = { name:vop, value:vop };
+				Databinding.bind(vo,vop);
+			}
+			VOs.push(vo);
+		}
+		
+		// create Views
+		views = [];
+		for (var i = 0; i < nVOs; i++) {
+			var comp = new JMVC_Component();
+			comp.template = vt;
+			comp.data = { vos:VOs[i] };
+			comp.id = 'view'+i;
+			if (dm=='renderAll') {
+				Controller.register('DataBoundValueChanged',function() { info(this.id+' is updating'); this.update();},comp);
+			} else {
+				comp.databindingInterests = VOs[i];
+				Controller.register('DataBoundValueChanged',function(payload) {
+					var doUpdate = false;
+					for (var j in this.databindingInterests) {
+						if (this.databindingInterests[j].value==payload.object.value) {
+							doUpdate = true;
+							//warn('yay');
+							break;
+						} else {
+							//info('FAIL '+this.databindingInterests[j].name+' != '+payload.object.name);
+						}
+					}
+					if (doUpdate) {
+						info(this.id+' is updating'); 
+						this.update();					
+					}
+				},comp);
+			}
+			views.push(comp);
+		}
+		
+		// render Views
+		var html = [];
+		for (var i = 0; i < nVOs; i++) {
+			html.push(views[i].render());
+		}
+		document.getElementById('renderTarget').innerHTML = html;
+		
+		timeCreationComplete = (new Date()).getTime();
+		
+		// update VOs
+		for (var i = 0; i < nVAA; i++) {
+			views[i].postRender = handlePostRender;
+		}
+		for (var i = 0; i < nVAA; i++) {
+			VOs[i]['property0'].value = 'changed!';
+		}
+		
+		
+		
+		
+		
+	}
+	
+	var done = 0;
+	function handlePostRender() {
+		if (++done >= nVAA) {
+			var timeUpdateComplete = (new Date()).getTime();
+
+			// display results
+			var durationCreation = timeCreationComplete - timeStart;
+			var durationUpdate = timeUpdateComplete - timeCreationComplete;			
+			
+			document.getElementById('resultsTarget').innerHTML =
+				'<table>'+
+					'<tr>'+
+						'<th>Creation time in MS:</th>'+
+						'<td>'+durationCreation+'</td>'+
+					'</tr>'+
+					'<tr>'+
+						'<th>Update time in MS:</th>'+
+						'<td>'+durationUpdate+'</td>'+
+					'</tr>'+
+				'</table>';
+		} else {
+		}
+	}
+	</script>
+
+</body>
+</html>

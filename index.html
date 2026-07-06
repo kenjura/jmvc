@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<!--<meta http-equiv="X-UA-Compatible" content="IE=EmulateIE8" >-->
+	
+	<title>JavaScript MVC v0.0</title>
+	<link rel="stylesheet" type="text/css" href="css/jmvc.css" />
+	<link rel="stylesheet" type="text/css" href="css/app.css" />
+	
+	<!-- JMVC Core: MUST INCLUDE FIRST!!! -->
+	<script type="text/JavaScript" src="js/mvc/JMVC_Controller.js"></script>
+	<script type="text/JavaScript" src="js/mvc/JMVC_Command.js"></script>
+	<script type="text/JavaScript" src="js/mvc/JMVC_Databinding.js"></script>	
+	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_Component.js"></script>
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_Application.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_DataRepeater.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_ItemRenderer.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_Module.js"></script>	
+	
+	<script type="text/JavaScript" src="js/mvc/JVML/JMVC_JVML.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/JVML/JMVC_Parser.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/JVML/JMVC_Renderer.js"></script>	
+	
+	<script type="text/JavaScript" src="js/Template.js"></script>	
+	<script type="text/JavaScript" src="js/Utils.js"></script>	
+	
+	<!-- JMVC Bundled Components: technically optional, but useful -->
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_Button.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_Tab.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_TabBar.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_TabNavigator.js"></script>	
+	<script type="text/JavaScript" src="js/mvc/components/JMVC_ViewStack.js"></script>	
+	
+	<!-- Example application -->
+	<script type="text/JavaScript" src="js/app/Application.js"></script>
+	<script type="text/JavaScript" src="js/app/command/StartupCommand.js"></script>
+	<script type="text/JavaScript" src="js/app/model/AnimalProxy.js"></script>
+	<script type="text/JavaScript" src="js/app/model/vo/Animal.js"></script>
+	<script type="text/JavaScript" src="js/app/view/AnimalView.js"></script>
+	
+	<link href='http://fonts.googleapis.com/css?family=Ubuntu:400,700' rel='stylesheet' type='text/css'>
+</head>
+
+<body onload="startupCommand.execute()">
+	
+	<!--
+	<h1>Stuff</h1>
+	<Button id="button1" label="Change Animal Type" click="startupCommand.handleChangeAnimalType"></Button>
+	<Button id="button2" label="do something else" click="application.animal.name = 'asdfadsf';"></Button>
+	
+	<AnimalView id="animalView1" data="{application.animal}"></AnimalView>
+	-->
+	
+	<!--
+	<DataRepeater id="dataRepeater1" data="{[ {foo:'foo1',bar:'bar1',baz:'baz1',buttonLabel:'label1'},{foo:'foo2',bar:'bar2',baz:'baz2',buttonLabel:'label2'},{foo:'foo3',bar:'bar3',baz:'baz3',buttonLabel:'label3'} ]}">
+		<itemRenderer>
+			<h1>{item.foo}</h1>
+			<p>The {item.bar} is {item.baz}.</p>
+			<Button label="{item.buttonLabel}" click="application.animal.name = '{item.baz}';"></Button>
+		</itemRenderer>
+	</DataRepeater>
+	-->
+	
+	<Button id="button5" label="Change all colors" click="startupCommand.handleRandomizeColors"></Button>
+	
+	
+	
+	<DataRepeater id="dataRepeater2" data="{application.zoo}">
+		<itemRenderer>
+			<AnimalView data="{item}"></AnimalView>
+		</itemRenderer>
+	</DataRepeater>
+
+	<TabBar id="tb1" data="{ [ {label:'item1'} , {label:'item2',selected:true}  , {label:'item3'} ] }" viewStackId="viewStack1">
+	
+	</TabBar>
+
+
+	<ViewStack id="viewStack1">
+		<div>
+			<h1>View 1</h1>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+		</div>
+		<div selected="true">
+			<h1>View 2</h1>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+		</div>
+		<div>
+			<h1>View 3</h1>
+			<p>The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. The quick brown fox jumped over the lazy dog. </p>
+			<Button label="buttonadfjkasdf"></Button>
+			<TabBar id="tb2" viewStackId="vs2" data="{[ {label:'A'} , {label:'B'} ]}"></TabBar>
+			<ViewStack id="vs2">
+				<div><h1>OMG RECURSION</h1></div>
+				<div><h1>TRIPPY</h1></div>
+			</ViewStack>
+		</div>
+		
+	</ViewStack>
+
+
+
+
+	<!--
+	<script type="text/template">
+	<h1>Application</h1>
+	<p>Animal1: {{animal1}}</p>
+	<p>{{button1}}</p>
+	<p>{{button2}}</p>
+	<p>{{button3}}</p>
+	<p>{{button4}}</p>
+	{~loop:zoo~}
+	{{zooAnimal[~i~]}}
+	{~end loop~}
+	</script>
+	-->
+
+</body>
+</html>
